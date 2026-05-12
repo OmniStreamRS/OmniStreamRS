@@ -1,0 +1,193 @@
+#[server]
+#host = "127.0.0.1"
+#port = 8081
+
+[api]
+enabled = true
+secret = "omnistreamrs"
+screenshot_path = "./www/screenshot/"
+default_screenshot = "./www/logo.png"
+
+
+[log]
+level = "debug"
+
+[log.console]
+enabled = true
+
+[log.file]
+enabled = true
+directory = "./logs"
+rolling = "daily"
+
+[protocols.rtmp]
+enable = true
+port = 1935
+
+[protocols.rtmp.vod]
+enable = true
+app = "record"
+record_dir = "./www/record"
+auto_fallback = false
+allow_seek = true
+allow_pause = true
+supported_extensions = ["flv", "mp4", "mov", "mkv", "webm", "m4v"]
+index_cache_ttl_ms = 5000
+warm_index_on_start = true
+auto_package = true
+package_poll_interval_ms = 2000
+package_concurrency = 2
+package_max_retries = 6
+package_retry_backoff_ms = 5000
+package_retry_backoff_max_ms = 300000
+package_backend = "filesystem_lease"
+package_node_id = "omnistreamrs-node-1"
+package_lease_ttl_ms = 600000
+
+
+[protocols.rtsp]
+enable = true
+port = 554
+
+[protocols.rtsp.vod]
+enable = true
+app = "record"
+record_dir = "./www/record"
+auto_fallback = false
+allow_seek = true
+allow_pause = true
+supported_extensions = ["flv", "mp4", "mov", "mkv", "webm", "m4v"]
+index_cache_ttl_ms = 5000
+warm_index_on_start = true
+auto_package = true
+package_poll_interval_ms = 2000
+package_concurrency = 2
+package_max_retries = 6
+package_retry_backoff_ms = 5000
+package_retry_backoff_max_ms = 300000
+package_backend = "filesystem_lease"
+package_node_id = "omnistreamrs-node-1"
+package_lease_ttl_ms = 600000
+
+
+[protocols.hls]
+enable = true
+port = 8082
+path_prefix = "/hls"
+segment_duration_ms = 1000
+playlist_window = 5
+segment_cache_ttl_ms = 30000
+subscriber_timeout_ms = 15000
+low_latency = false
+
+[protocols.flv]
+enable = true
+port = 8082
+path_prefix = "/flv"
+subscriber_timeout_ms = 15000
+
+[protocols.ws_flv]
+enable = true
+port = 8082
+path_prefix = "/ws-flv"
+subscriber_timeout_ms = 15000
+ping_interval_ms = 10000
+
+[protocols.ts]
+enable = true
+port = 8082
+path_prefix = "/ts"
+subscriber_timeout_ms = 15000
+
+[protocols.ws_ts]
+enable = true
+port = 8082
+path_prefix = "/ws-ts"
+subscriber_timeout_ms = 15000
+ping_interval_ms = 10000
+
+[protocols.fmp4]
+enable = true
+port = 8082
+path_prefix = "/fmp4"
+subscriber_timeout_ms = 15000
+
+[protocols.webrtc]
+# ==================== 信令服务器 ====================
+[protocols.webrtc.signaling]
+port = 3000           # 信令 TCP 端口（明文）
+ssl_port = 3001       # 信令 TLS 端口
+# ==================== ICE / STUN / TURN ====================
+[protocols.webrtc.ice]
+# 服务端口
+stun_port = 3478
+turn_port = 3478      # TCP 端口与 UDP 相同，由 enable_turn 控制是否生效
+
+# TURN 开关与凭证
+enable_turn = true
+ufrag = "ZLMediaKit"
+pwd = "ZLMediaKit"
+
+# 传输策略: 0=无限制, 1=仅 Relay, 2=仅 P2P
+transport_policy = 0
+
+# 端口池（TURN 分配用）
+port_range = "49152-65535"
+
+# 重试与超时
+max_stun_retry = 7
+timeout_sec = 15
+
+# 网络可见性
+extern_ip = ""        # 公网可见 IP（多个逗号分隔），空则自动获取
+interfaces = ""       # 指定绑定的网卡（解决弹性 IP 无法 bind 的问题）
+
+# UDP / TCP 传输通道
+udp_port = 8000       # 必须与外网映射端口一致
+tcp_port = 8000       # UDP 不通时的 fallback
+prefer_tcp = false    # 是否优先使用 TCP
+
+# ==================== 编解码器优先级 ====================
+[protocols.webrtc.codec]
+audio = "PCMA,PCMU,opus,mpeg4-generic"   # 支持顺序（优先级从高到低）
+video = "H264,H265,AV1,VP9,VP8"
+
+# ==================== 码率控制 ====================
+[protocols.webrtc.bitrate]
+start = 0
+max = 0
+min = 0
+remb_threshold = 0   # 非零时关闭 TWCC 并启用 REMB
+
+# ==================== RTP 缓存与 NACK ====================
+[protocols.webrtc.rtp]
+# 发送端缓存（用于重发）
+max_cache_ms = 5000
+max_cache_packets = 2048
+
+# 接收端 NACK 参数
+[protocols.webrtc.rtp.nack]
+max_retained_states = 2048
+max_retention_ms = 3000
+max_retrans_requests = 15
+retrans_interval_ratio = 1.0      # RTT 的倍数
+video_packets_per_nack = 8        # 视频 NACK 包中包含的 RTP 个数（越小越灵敏）
+audio_packets_per_nack = 4
+
+# ==================== 杂项 / 调试 ====================
+[protocols.webrtc.misc]
+datachannel_echo = true            # DataChannel 是否回显（测试用）
+filter_b_frames = false            # 是否尝试过滤 B 帧
+
+
+[webhook]
+enable = false
+max_retry = 2
+timeout_ms = 5000
+workers = 2
+secret = "omni-stream-webhook-2025"
+server_id = "omni-rs-node-01"
+endpoints = [
+    { url = "https://your-server.com/webhook", headers = { Token = "test123" } },
+    { url = "https://cms.com/hook", headers = { Authorization = "Bearer test456" } }
+]

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Webhook 测试</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #18212f;
+            background: #edf1f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .shell {
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .page {
+            width: 80%;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            padding: 18px 20px;
+            color: #fff;
+            background: #162237;
+            border-radius: 8px;
+            box-shadow: 0 14px 40px rgba(22, 34, 55, 0.18);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            margin: 6px 0 0;
+            color: #aebbd0;
+            font-size: 13px;
+        }
+
+        .back {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            padding: 0 14px;
+            border-radius: 6px;
+            color: #fff;
+            background: #2563eb;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #d9e1ee;
+            border-radius: 8px;
+            box-shadow: 0 10px 26px rgba(24, 33, 47, 0.06);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e7ecf4;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 0 9px;
+            border-radius: 999px;
+            color: #075985;
+            background: #e0f2fe;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .body {
+            display: grid;
+            gap: 14px;
+            padding: 16px 18px;
+        }
+
+        .field {
+            display: grid;
+            gap: 6px;
+        }
+
+        .field label {
+            color: #667085;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            min-height: 38px;
+            padding: 0 10px;
+            border: 1px solid #d9e1ee;
+            border-radius: 6px;
+            color: #18212f;
+            background: #fff;
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #344054;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .check-row input {
+            width: 16px;
+            height: 16px;
+        }
+
+        .primary {
+            min-height: 40px;
+            border: 0;
+            border-radius: 6px;
+            color: #fff;
+            background: #2563eb;
+            cursor: pointer;
+            font-weight: 800;
+        }
+
+        .primary:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .status {
+            min-height: 22px;
+            color: #667085;
+            font-size: 13px;
+        }
+
+        .status.error {
+            color: #b42318;
+        }
+
+        .kv {
+            display: grid;
+            gap: 10px;
+        }
+
+        .kv-row {
+            display: grid;
+            grid-template-columns: 120px minmax(0, 1fr);
+            gap: 10px;
+            align-items: baseline;
+        }
+
+        .kv-label {
+            color: #667085;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .kv-value {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .delivery {
+            display: grid;
+            gap: 6px;
+            padding: 10px;
+            border: 1px solid #e7ecf4;
+            border-radius: 6px;
+            background: #fbfcff;
+        }
+
+        .delivery strong {
+            overflow-wrap: anywhere;
+            font-size: 12px;
+        }
+
+        .delivery span {
+            color: #667085;
+            font-size: 12px;
+        }
+
+        pre {
+            min-height: 280px;
+            max-height: 520px;
+            margin: 0;
+            overflow: auto;
+            padding: 14px;
+            border-radius: 8px;
+            color: #dbeafe;
+            background: #0b1220;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        @media (max-width: 960px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .shell {
+                padding: 12px;
+            }
+
+            .topbar {
+                display: grid;
+            }
+
+            .back {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <div class="page">
+            <header class="topbar">
+                <div>
+                    <h1>Webhook 测试</h1>
+                    <p class="subtitle">按真实签名规则生成事件并投递到 Webhook 接收端</p>
+                </div>
+                <a class="back" href="/console.html">返回控制台</a>
+            </header>
+
+            <section class="grid">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>测试事件</h2>
+                        <span class="badge" id="enabledBadge">加载中</span>
+                    </div>
+                    <div class="body">
+                        <div class="field">
+                            <label for="eventName">事件</label>
+                            <select id="eventName">
+                                <option value="webhook.test">webhook.test</option>
+                                <option value="stream.publish">stream.publish</option>
+                                <option value="stream.unpublish">stream.unpublish</option>
+                                <option value="stream.subscribe">stream.subscribe</option>
+                                <option value="stream.unsubscribe">stream.unsubscribe</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="streamId">流 ID</label>
+                            <input id="streamId" value="live/test">
+                        </div>
+                        <div class="field">
+                            <label for="publisher">发布者</label>
+                            <input id="publisher" value="rtmp-publisher">
+                        </div>
+                        <div class="field">
+                            <label for="online">在线人数</label>
+                            <input id="online" type="number" min="0" value="1">
+                        </div>
+                        <label class="check-row">
+                            <input id="useConfigured" type="checkbox" checked>
+                            使用配置中的 endpoints
+                        </label>
+                        <div class="field">
+                            <label for="endpointUrl">临时 endpoint</label>
+                            <input id="endpointUrl" placeholder="https://example.com/webhook">
+                        </div>
+                        <button class="primary" id="sendBtn">发送测试 Webhook</button>
+                        <div class="status" id="status">正在加载 Webhook 配置...</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>结果</h2>
+                    </div>
+                    <div class="body">
+                        <div class="kv" id="configInfo"></div>
+                        <div id="deliveries"></div>
+                        <pre id="result">{}</pre>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        function unwrapApiResult(json, label) {
+            if (!json || json.code !== 200) {
+                throw new Error((json && json.message) || label + "失败");
+            }
+            return json.data;
+        }
+
+        async function fetchJson(url, label) {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(label + ": HTTP " + response.status);
+            return unwrapApiResult(await response.json(), label);
+        }
+
+        async function postJson(url, payload, label) {
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok || json.code !== 200) {
+                throw new Error(json.message || label + ": HTTP " + response.status);
+            }
+            return json.data;
+        }
+
+        function kv(label, value) {
+            const row = document.createElement("div");
+            row.className = "kv-row";
+            const key = document.createElement("div");
+            key.className = "kv-label";
+            key.textContent = label;
+            const val = document.createElement("div");
+            val.className = "kv-value";
+            val.textContent = value || "-";
+            row.append(key, val);
+            return row;
+        }
+
+        function renderConfig(config) {
+            $("enabledBadge").textContent = config.enabled ? "已启用" : "未启用";
+            const info = $("configInfo");
+            info.replaceChildren(
+                kv("Server ID", config.server_id),
+                kv("超时", String(config.timeout_ms) + " ms"),
+                kv("重试", String(config.max_retry)),
+                kv("Endpoints", String(config.endpoint_count))
+            );
+        }
+
+        function renderDeliveries(deliveries) {
+            const box = $("deliveries");
+            if (!deliveries || !deliveries.length) {
+                box.replaceChildren();
+                return;
+            }
+            box.replaceChildren(...deliveries.map((delivery) => {
+                const row = document.createElement("div");
+                row.className = "delivery";
+                const url = document.createElement("strong");
+                url.textContent = delivery.url;
+                const status = document.createElement("span");
+                status.textContent = delivery.success
+                    ? "成功: HTTP " + delivery.status
+                    : "失败: " + (delivery.error || ("HTTP " + delivery.status));
+                row.append(url, status);
+                return row;
+            }));
+        }
+
+        async function loadConfig() {
+            try {
+                const config = await fetchJson("/api/webhook/config", "Webhook 配置");
+                renderConfig(config);
+                $("result").textContent = JSON.stringify(config, null, 2);
+                $("status").textContent = "配置加载完成";
+            } catch (err) {
+                $("enabledBadge").textContent = "加载失败";
+                $("status").className = "status error";
+                $("status").textContent = err.message || "配置加载失败";
+            }
+        }
+
+        async function sendTest() {
+            $("sendBtn").disabled = true;
+            $("status").className = "status";
+            $("status").textContent = "正在发送...";
+            renderDeliveries([]);
+            try {
+                const payload = {
+                    event: $("eventName").value,
+                    stream_id: $("streamId").value,
+                    publisher: $("publisher").value,
+                    online: Number($("online").value || 0),
+                    endpoint_url: $("endpointUrl").value,
+                    use_configured_endpoints: $("useConfigured").checked
+                };
+                const result = await postJson("/api/webhook/test", payload, "Webhook 测试");
+                renderDeliveries(result.deliveries || []);
+                $("result").textContent = JSON.stringify(result, null, 2);
+                const ok = (result.deliveries || []).filter((item) => item.success).length;
+                $("status").textContent = "发送完成，成功 " + ok + " / " + (result.deliveries || []).length;
+            } catch (err) {
+                $("status").className = "status error";
+                $("status").textContent = err.message || "发送失败";
+                $("result").textContent = JSON.stringify({ error: $("status").textContent }, null, 2);
+            } finally {
+                $("sendBtn").disabled = false;
+            }
+        }
+
+        $("sendBtn").addEventListener("click", sendTest);
+        loadConfig();
+    </script>
+</body>
+</html>

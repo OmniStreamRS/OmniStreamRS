@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniStream 播放器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #172033;
+            background: #edf1f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .shell {
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .player {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+            padding: 18px 20px;
+            color: #fff;
+            background: #162237;
+            border-radius: 8px;
+            box-shadow: 0 14px 40px rgba(22, 34, 55, 0.18);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            line-height: 1.2;
+        }
+
+        .subtitle {
+            margin: 6px 0 0;
+            color: #aebbd0;
+            font-size: 13px;
+        }
+
+        .back {
+            display: inline-flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 0 14px;
+            border-radius: 6px;
+            color: #fff;
+            background: #2563eb;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 14px;
+            align-items: start;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #d9e1ee;
+            border-radius: 8px;
+            box-shadow: 0 10px 26px rgba(24, 33, 47, 0.06);
+            overflow: hidden;
+        }
+
+        .stage {
+            padding: 14px;
+        }
+
+        video {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #050914;
+            border-radius: 8px;
+        }
+
+        .placeholder {
+            display: grid;
+            place-items: center;
+            min-height: 420px;
+            padding: 28px;
+            color: #d5dbea;
+            background: #050914;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .placeholder strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #fff;
+            font-size: 18px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e7ecf4;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .body {
+            display: grid;
+            gap: 12px;
+            padding: 16px 18px;
+        }
+
+        .item {
+            display: grid;
+            gap: 6px;
+        }
+
+        .item span {
+            color: #667085;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .item code {
+            display: block;
+            overflow-wrap: anywhere;
+            padding: 10px;
+            border: 1px solid #e7ecf4;
+            border-radius: 6px;
+            background: #fbfcff;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 12px;
+        }
+
+        .status {
+            color: #667085;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 960px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .shell {
+                padding: 12px;
+            }
+
+            .topbar {
+                display: grid;
+            }
+
+            .back {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <div class="player">
+            <header class="topbar">
+                <div>
+                    <h1 id="title">OmniStream 播放器</h1>
+                    <p class="subtitle" id="subtitle">正在准备播放地址</p>
+                </div>
+                <a class="back" href="/console.html">返回控制台</a>
+            </header>
+
+            <section class="grid">
+                <div class="panel">
+                    <div class="stage" id="stage"></div>
+                </div>
+                <aside class="panel">
+                    <div class="panel-header">
+                        <h2>播放信息</h2>
+                    </div>
+                    <div class="body" id="info"></div>
+                </aside>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const app = params.get("app") || "";
+        const stream = params.get("stream") || "";
+        const id = params.get("id") || [app, stream].filter(Boolean).join("/");
+        const kind = params.get("kind") || "live";
+        const protocol = params.get("protocol") || "rtmp";
+        const sourcePath = params.get("source_path") || "";
+        const sourceUrl = params.get("source_url") || "";
+
+        function staticUrlFromPath(path) {
+            if (!path) return "";
+            if (/^https?:\/\//i.test(path)) return path;
+            const normalized = path.replace(/\\/g, "/");
+            if (normalized.startsWith("./www/")) return "/" + normalized.slice("./www/".length);
+            if (normalized.startsWith("www/")) return "/" + normalized.slice("www/".length);
+            if (normalized.startsWith("/")) return normalized;
+            return "";
+        }
+
+        function item(label, value) {
+            const node = document.createElement("div");
+            node.className = "item";
+            const title = document.createElement("span");
+            title.textContent = label;
+            const code = document.createElement("code");
+            code.textContent = value || "-";
+            node.append(title, code);
+            return node;
+        }
+
+        const host = window.location.hostname || "127.0.0.1";
+        const rtmpUrl = "rtmp://" + host + "/" + id;
+        const staticSource = sourceUrl || staticUrlFromPath(sourcePath);
+        const hlsUrl = "/" + id + ".m3u8";
+        const flvUrl = "/" + id + ".flv";
+
+        document.getElementById("title").textContent = id || "OmniStream 播放器";
+        document.getElementById("subtitle").textContent = (kind === "vod" ? "点播" : "直播") + " | " + protocol;
+
+        const stage = document.getElementById("stage");
+        const info = document.getElementById("info");
+        info.append(
+            item("RTMP", rtmpUrl),
+            item("HTTP-FLV 候选", window.location.origin + flvUrl),
+            item("HLS 候选", window.location.origin + hlsUrl),
+            item("源文件", staticSource || sourcePath || "-")
+        );
+
+        if (staticSource) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.autoplay = true;
+            video.muted = true;
+            video.playsInline = true;
+            video.src = staticSource;
+            stage.append(video);
+        } else if (kind === "vod") {
+            const placeholder = document.createElement("div");
+            placeholder.className = "placeholder";
+            placeholder.innerHTML = "<div><strong>没有可直接播放的源文件</strong><div>点播文件不在 www 静态目录下，浏览器无法直接访问。</div></div>";
+            stage.append(placeholder);
+        } else {
+            const placeholder = document.createElement("div");
+            placeholder.className = "placeholder";
+            placeholder.innerHTML = "<div><strong>直播播放地址已生成</strong><div>浏览器不能原生播放 RTMP，请使用支持 HTTP-FLV/HLS 的输出，或复制 RTMP 地址到外部播放器。</div></div>";
+            stage.append(placeholder);
+        }
+    </script>
+</body>
+</html>

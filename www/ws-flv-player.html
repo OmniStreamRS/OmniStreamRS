@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WS-FLV 播放器 - OmniStream</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #eef3f8;
+            --panel: #ffffff;
+            --line: #d7e0ea;
+            --text: #172033;
+            --muted: #60708a;
+            --blue: #2563eb;
+            --blue-dark: #1d4ed8;
+            --green: #059669;
+            --amber: #b45309;
+            --red: #dc2626;
+            --dark: #111827;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        header {
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0 22px;
+            background: var(--dark);
+            color: #fff;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        header nav {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        header a {
+            color: #dbeafe;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        main {
+            width: min(1360px, 100%);
+            margin: 0 auto;
+            padding: 18px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 18px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .video-panel {
+            min-width: 0;
+        }
+
+        .video-wrap {
+            background: #05070d;
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #05070d;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            padding: 14px;
+            border-top: 1px solid var(--line);
+            align-items: center;
+        }
+
+        .url-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        label {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        input,
+        select {
+            width: 100%;
+            height: 38px;
+            border: 1px solid #c9d4e2;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--text);
+            padding: 0 10px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: end;
+            justify-content: flex-end;
+        }
+
+        button {
+            height: 38px;
+            border: 0;
+            border-radius: 6px;
+            padding: 0 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button.primary {
+            background: var(--blue);
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: var(--blue-dark);
+        }
+
+        button.secondary {
+            background: #e8eef6;
+            color: #25324a;
+            border: 1px solid #d3deeb;
+        }
+
+        button.secondary:hover {
+            background: #dde7f3;
+        }
+
+        button.danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .side {
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .panel-title {
+            padding: 13px 14px;
+            border-bottom: 1px solid var(--line);
+            font-size: 14px;
+            font-weight: 800;
+            color: #26354f;
+        }
+
+        .form {
+            padding: 14px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            background: #edf2f8;
+            border: 1px solid #d6e0ec;
+            border-radius: 7px;
+        }
+
+        .segmented button {
+            height: 32px;
+            border-radius: 5px;
+            background: transparent;
+            color: #50617d;
+        }
+
+        .segmented button.active {
+            background: #fff;
+            color: var(--blue);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+        }
+
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #34445f;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .check-row input {
+            width: 17px;
+            height: 17px;
+            padding: 0;
+        }
+
+        .status-list {
+            padding: 4px 14px 8px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 38px;
+            border-bottom: 1px solid #edf2f7;
+            font-size: 13px;
+        }
+
+        .status-item:last-child {
+            border-bottom: 0;
+        }
+
+        .status-item span:first-child {
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .status-item span:last-child {
+            color: var(--text);
+            font-weight: 800;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .badge.idle {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .badge.connecting {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .badge.playing {
+            background: #dcfce7;
+            color: #047857;
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .log {
+            height: 260px;
+            overflow: auto;
+            padding: 12px 14px;
+            background: #0f172a;
+            color: #cbd5e1;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .log div {
+            overflow-wrap: anywhere;
+        }
+
+        .log .warn {
+            color: #fde68a;
+        }
+
+        .log .err {
+            color: #fecaca;
+        }
+
+        @media (max-width: 960px) {
+            header {
+                height: auto;
+                min-height: 56px;
+                padding: 12px 16px;
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            main {
+                grid-template-columns: 1fr;
+                padding: 12px;
+            }
+
+            .toolbar {
+                grid-template-columns: 1fr;
+            }
+
+            .actions {
+                justify-content: stretch;
+            }
+
+            .actions button {
+                flex: 1;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .two {
+                grid-template-columns: 1fr;
+            }
+
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>OmniStream WS-FLV 播放器</h1>
+        <nav>
+            <a href="/console.html">控制台</a>
+            <a href="/">首页</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="panel video-panel">
+            <div class="video-wrap">
+                <video id="video" controls playsinline muted></video>
+            </div>
+            <div class="toolbar">
+                <div class="url-row">
+                    <label for="url">播放地址</label>
+                    <input id="url" type="text" spellcheck="false">
+                </div>
+                <div class="actions">
+                    <button id="connect" class="primary" type="button">播放</button>
+                    <button id="disconnect" class="danger" type="button" disabled>停止</button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="side">
+            <section class="panel">
+                <div class="panel-title">连接</div>
+                <div class="form">
+                    <div>
+                        <label>模式</label>
+                        <div class="segmented" role="tablist" aria-label="播放模式">
+                            <button id="modeLive" class="active" type="button" data-mode="live">直播</button>
+                            <button id="modeVod" type="button" data-mode="record">点播</button>
+                        </div>
+                    </div>
+                    <div class="two">
+                        <div>
+                            <label for="host">服务地址</label>
+                            <input id="host" type="text" spellcheck="false">
+                        </div>
+                        <div>
+                            <label for="stream">流名</label>
+                            <input id="stream" type="text" value="test" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="two">
+                        <div>
+                            <label for="profile">转码</label>
+                            <select id="profile">
+                                <option value="">原始输出</option>
+                                <option value="profile=ll720p">ll720p</option>
+                                <option value="profile=ll1080p">ll1080p</option>
+                                <option value="vcodec=h264&acodec=aac">H.264 + AAC</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="startMs">起点 ms</label>
+                            <input id="startMs" type="number" min="0" step="1000" value="0" disabled>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="query">Query</label>
+                        <input id="query" type="text" spellcheck="false" placeholder="vbitrate=1800k&abitrate=128k">
+                    </div>
+                    <label class="check-row" for="muted">
+                        <input id="muted" type="checkbox" checked>
+                        静音
+                    </label>
+                    <div class="actions">
+                        <button id="buildUrl" class="secondary" type="button">生成地址</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">状态</div>
+                <div class="status-list">
+                    <div class="status-item"><span>连接</span><span id="state" class="badge idle">idle</span></div>
+                    <div class="status-item"><span>缓冲</span><span id="buffered">0.00s</span></div>
+                    <div class="status-item"><span>时间</span><span id="time">0.00s</span></div>
+                    <div class="status-item"><span>速率</span><span id="speed">-</span></div>
+                    <div class="status-item"><span>解码帧</span><span id="decoded">0</span></div>
+                    <div class="status-item"><span>丢帧</span><span id="dropped">0</span></div>
+                    <div class="status-item"><span>分辨率</span><span id="size">-</span></div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">日志</div>
+                <div id="log" class="log"></div>
+            </section>
+        </aside>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/flv.js@1.6.2/dist/flv.min.js"></script>
+    <script>
+        (function () {
+            const el = {
+                video: document.getElementById("video"),
+                url: document.getElementById("url"),
+                host: document.getElementById("host"),
+                stream: document.getElementById("stream"),
+                profile: document.getElementById("profile"),
+                query: document.getElementById("query"),
+                startMs: document.getElementById("startMs"),
+                muted: document.getElementById("muted"),
+                connect: document.getElementById("connect"),
+                disconnect: document.getElementById("disconnect"),
+                buildUrl: document.getElementById("buildUrl"),
+                modeLive: document.getElementById("modeLive"),
+                modeVod: document.getElementById("modeVod"),
+                state: document.getElementById("state"),
+                buffered: document.getElementById("buffered"),
+                time: document.getElementById("time"),
+                speed: document.getElementById("speed"),
+                decoded: document.getElementById("decoded"),
+                dropped: document.getElementById("dropped"),
+                size: document.getElementById("size"),
+                log: document.getElementById("log")
+            };
+
+            let mode = "live";
+            let player = null;
+            let statsTimer = 0;
+            let lastStats = null;
+
+            function defaultHost() {
+                const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+                const hostname = window.location.hostname || "127.0.0.1";
+                return `${scheme}//${hostname}:8082`;
+            }
+
+            function setState(text, kind) {
+                el.state.textContent = text;
+                el.state.className = `badge ${kind || "idle"}`;
+            }
+
+            function addLog(message, kind) {
+                const line = document.createElement("div");
+                const now = new Date().toLocaleTimeString();
+                line.textContent = `[${now}] ${message}`;
+                if (kind) {
+                    line.className = kind;
+                }
+                el.log.appendChild(line);
+                while (el.log.children.length > 120) {
+                    el.log.removeChild(el.log.firstChild);
+                }
+                el.log.scrollTop = el.log.scrollHeight;
+            }
+
+            function normalizeStream(value) {
+                let stream = value.trim().replace(/^\/+/, "");
+                if (!stream) {
+                    stream = "test";
+                }
+                return stream.endsWith(".flv") ? stream : `${stream}.flv`;
+            }
+
+            function appendQuery(params, raw) {
+                const value = raw.trim().replace(/^\?/, "");
+                if (!value) {
+                    return;
+                }
+                const extra = new URLSearchParams(value);
+                extra.forEach((v, k) => params.set(k, v));
+            }
+
+            function buildUrl() {
+                const host = el.host.value.trim().replace(/\/+$/, "") || defaultHost();
+                const stream = normalizeStream(el.stream.value);
+                const params = new URLSearchParams();
+                appendQuery(params, el.profile.value);
+                appendQuery(params, el.query.value);
+                if (mode === "record") {
+                    const startMs = Number.parseInt(el.startMs.value, 10);
+                    if (Number.isFinite(startMs) && startMs > 0) {
+                        params.set("start_ms", String(startMs));
+                    }
+                }
+                const query = params.toString();
+                el.url.value = `${host}/ws-flv/${mode}/${stream}${query ? `?${query}` : ""}`;
+            }
+
+            function switchMode(nextMode) {
+                mode = nextMode;
+                el.modeLive.classList.toggle("active", mode === "live");
+                el.modeVod.classList.toggle("active", mode === "record");
+                el.startMs.disabled = mode !== "record";
+                buildUrl();
+            }
+
+            function formatSpeed(value) {
+                const n = Number(value);
+                if (!Number.isFinite(n) || n <= 0) {
+                    return "-";
+                }
+                if (n >= 1024) {
+                    return `${(n / 1024).toFixed(2)} MB/s`;
+                }
+                return `${n.toFixed(1)} KB/s`;
+            }
+
+            function bufferedSeconds() {
+                const video = el.video;
+                if (!video.buffered || video.buffered.length === 0) {
+                    return 0;
+                }
+                const current = video.currentTime || 0;
+                for (let i = 0; i < video.buffered.length; i += 1) {
+                    if (video.buffered.start(i) <= current && video.buffered.end(i) >= current) {
+                        return Math.max(0, video.buffered.end(i) - current);
+                    }
+                }
+                return Math.max(0, video.buffered.end(video.buffered.length - 1) - current);
+            }
+
+            function playbackQuality() {
+                if (typeof el.video.getVideoPlaybackQuality === "function") {
+                    const quality = el.video.getVideoPlaybackQuality();
+                    return {
+                        decoded: quality.totalVideoFrames || 0,
+                        dropped: quality.droppedVideoFrames || 0
+                    };
+                }
+                return {
+                    decoded: el.video.webkitDecodedFrameCount || 0,
+                    dropped: el.video.webkitDroppedFrameCount || 0
+                };
+            }
+
+            function renderStats() {
+                const quality = playbackQuality();
+                el.buffered.textContent = `${bufferedSeconds().toFixed(2)}s`;
+                el.time.textContent = `${(el.video.currentTime || 0).toFixed(2)}s`;
+                el.decoded.textContent = String(quality.decoded);
+                el.dropped.textContent = String(quality.dropped);
+                el.size.textContent = el.video.videoWidth > 0 ? `${el.video.videoWidth}x${el.video.videoHeight}` : "-";
+                el.speed.textContent = lastStats && lastStats.speed ? formatSpeed(lastStats.speed) : "-";
+            }
+
+            function bindPlayerEvents(instance) {
+                instance.on(flvjs.Events.ERROR, (type, detail, info) => {
+                    setState("error", "error");
+                    addLog(`ERROR ${type} ${detail}${info ? ` ${JSON.stringify(info)}` : ""}`, "err");
+                });
+                instance.on(flvjs.Events.MEDIA_INFO, (info) => {
+                    addLog(`MEDIA ${info.mimeType || ""}`);
+                });
+                instance.on(flvjs.Events.METADATA_ARRIVED, () => {
+                    addLog("METADATA");
+                });
+                instance.on(flvjs.Events.LOADING_COMPLETE, () => {
+                    setState("complete", "idle");
+                    addLog("COMPLETE");
+                });
+                instance.on(flvjs.Events.STATISTICS_INFO, (info) => {
+                    lastStats = info;
+                    renderStats();
+                });
+                instance.on(flvjs.Events.RECOVERED_EARLY_EOF, () => {
+                    addLog("RECOVERED_EOF", "warn");
+                });
+            }
+
+            function disconnect() {
+                if (statsTimer) {
+                    window.clearInterval(statsTimer);
+                    statsTimer = 0;
+                }
+                if (player) {
+                    try {
+                        player.pause();
+                        player.unload();
+                        player.detachMediaElement();
+                        player.destroy();
+                    } catch (error) {
+                        addLog(`DESTROY ${error.message}`, "warn");
+                    }
+                    player = null;
+                }
+                el.connect.disabled = false;
+                el.disconnect.disabled = true;
+                lastStats = null;
+                setState("idle", "idle");
+                renderStats();
+            }
+
+            function connect() {
+                if (!window.flvjs) {
+                    setState("flv.js", "error");
+                    addLog("flv.js 加载失败", "err");
+                    return;
+                }
+                if (!flvjs.isSupported()) {
+                    setState("unsupported", "error");
+                    addLog("当前浏览器不支持 MediaSource FLV 播放", "err");
+                    return;
+                }
+
+                disconnect();
+                const url = el.url.value.trim();
+                if (!url) {
+                    addLog("播放地址为空", "err");
+                    return;
+                }
+
+                el.video.muted = el.muted.checked;
+                setState("connecting", "connecting");
+                addLog(`OPEN ${url}`);
+
+                player = flvjs.createPlayer({
+                    type: "flv",
+                    url,
+                    isLive: mode === "live",
+                    hasAudio: true,
+                    hasVideo: true
+                }, {
+                    enableWorker: true,
+                    enableStashBuffer: mode !== "live",
+                    stashInitialSize: mode === "live" ? 128 : 384,
+                    lazyLoad: false,
+                    autoCleanupSourceBuffer: true
+                });
+
+                bindPlayerEvents(player);
+                player.attachMediaElement(el.video);
+                player.load();
+                const promise = player.play();
+                if (promise && typeof promise.catch === "function") {
+                    promise.catch((error) => {
+                        setState("paused", "warning");
+                        addLog(`PLAY ${error.message}`, "warn");
+                    });
+                }
+
+                el.connect.disabled = true;
+                el.disconnect.disabled = false;
+                statsTimer = window.setInterval(renderStats, 500);
+            }
+
+            el.video.addEventListener("playing", () => {
+                setState("playing", "playing");
+                addLog("PLAYING");
+            });
+            el.video.addEventListener("waiting", () => {
+                setState("buffering", "warning");
+                addLog("WAITING", "warn");
+            });
+            el.video.addEventListener("error", () => {
+                setState("media error", "error");
+                addLog(`MEDIA_ERROR ${el.video.error ? el.video.error.code : ""}`, "err");
+            });
+            el.muted.addEventListener("change", () => {
+                el.video.muted = el.muted.checked;
+            });
+            el.connect.addEventListener("click", connect);
+            el.disconnect.addEventListener("click", disconnect);
+            el.buildUrl.addEventListener("click", buildUrl);
+            el.modeLive.addEventListener("click", () => switchMode("live"));
+            el.modeVod.addEventListener("click", () => switchMode("record"));
+            [el.host, el.stream, el.profile, el.query, el.startMs].forEach((input) => {
+                input.addEventListener("change", buildUrl);
+            });
+
+            el.host.value = defaultHost();
+            buildUrl();
+            renderStats();
+            addLog("READY");
+        }());
+    </script>
+</body>
+</html>

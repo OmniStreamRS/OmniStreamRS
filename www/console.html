@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniStream 控制台</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #18212f;
+            background: #edf1f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .app-shell {
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .console {
+            width: 80%;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 18px;
+            padding: 18px 20px;
+            color: #fff;
+            background: #162237;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            box-shadow: 0 14px 40px rgba(22, 34, 55, 0.18);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 24px;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+
+        .brand p {
+            margin: 6px 0 0;
+            color: #aebbd0;
+            font-size: 13px;
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .last-update {
+            color: #c3ccdb;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .refresh-btn {
+            min-height: 38px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 6px;
+            color: #fff;
+            background: #2563eb;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            padding: 0 14px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 6px;
+            color: #e8eefc;
+            background: rgba(255, 255, 255, 0.08);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .danger-btn {
+            min-height: 32px;
+            padding: 0 11px;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            color: #b42318;
+            background: #fff5f5;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .danger-btn:hover {
+            background: #fee2e2;
+        }
+
+        .danger-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .play-btn {
+            min-height: 32px;
+            padding: 0 11px;
+            border: 1px solid #bfdbfe;
+            border-radius: 6px;
+            color: #1d4ed8;
+            background: #eff6ff;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .play-btn:hover {
+            background: #dbeafe;
+        }
+
+        .media-btn {
+            min-height: 32px;
+            padding: 0 11px;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            color: #166534;
+            background: #f0fdf4;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .media-btn:hover {
+            background: #dcfce7;
+        }
+
+        .media-btn.record-btn {
+            color: #854d0e;
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+
+        .media-btn.record-btn:hover {
+            background: #fef3c7;
+        }
+
+        .media-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        .status-line {
+            min-height: 22px;
+            margin-bottom: 14px;
+            color: #667085;
+            font-size: 13px;
+        }
+
+        .status-line.error {
+            color: #b42318;
+        }
+
+        .overview-row {
+            --overview-card-height: 220px;
+            display: grid;
+            grid-template-columns: minmax(360px, 0.9fr) minmax(0, 1.1fr);
+            gap: 14px;
+            margin-bottom: 14px;
+            align-items: stretch;
+        }
+
+        .overview-row > .panel,
+        .overview-row > .summary-grid {
+            align-self: stretch;
+            height: var(--overview-card-height);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr);
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #d9e1ee;
+            border-radius: 8px;
+            box-shadow: 0 10px 26px rgba(24, 33, 47, 0.06);
+        }
+
+        .panel + .panel {
+            margin-top: 14px;
+        }
+
+        .summary-grid > .panel + .panel {
+            margin-top: 0;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+            padding: 18px;
+            min-height: 0;
+        }
+
+        .metric-label {
+            margin: 0 0 10px;
+            color: #667085;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .metric-value {
+            margin: 0;
+            font-size: 28px;
+            line-height: 1.1;
+            font-weight: 800;
+        }
+
+        .metric-sub {
+            margin-top: 10px;
+            color: #667085;
+            font-size: 12px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e7ecf4;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 0 9px;
+            border-radius: 999px;
+            color: #075985;
+            background: #e0f2fe;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .section-body {
+            padding: 16px 18px;
+        }
+
+        .kv {
+            display: grid;
+            gap: 12px;
+        }
+
+        .kv-row {
+            display: grid;
+            grid-template-columns: 112px minmax(0, 1fr);
+            gap: 12px;
+            align-items: baseline;
+        }
+
+        .kv-label {
+            color: #667085;
+            font-size: 13px;
+        }
+
+        .kv-value {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .memory-bar {
+            height: 9px;
+            margin-top: 14px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e6ecf5;
+        }
+
+        .memory-fill {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            background: #16a34a;
+            transition: width 180ms ease;
+        }
+
+        .system-compact .section-body {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 16px;
+        }
+
+        .system-compact {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .system-compact .kv {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .system-compact .kv-row {
+            grid-template-columns: 72px minmax(0, 1fr);
+            gap: 8px;
+        }
+
+        .streams {
+            display: grid;
+            gap: 12px;
+        }
+
+        .stream-card {
+            border: 1px solid #dfe6f1;
+            border-radius: 8px;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        .stream-main {
+            display: grid;
+            grid-template-columns: minmax(180px, 0.20fr) minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #e7ecf4;
+        }
+
+        .stream-id {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 0 7px;
+            overflow-wrap: anywhere;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .protocol-pill {
+            display: inline-flex;
+            align-items: center;
+            min-height: 22px;
+            padding: 0 7px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            color: #334155;
+            background: #eef2f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .protocol-rtmp {
+            color: #075985;
+            background: #e0f2fe;
+            border-color: #bae6fd;
+        }
+
+        .protocol-rtsp {
+            color: #166534;
+            background: #dcfce7;
+            border-color: #bbf7d0;
+        }
+
+        .protocol-http,
+        .protocol-hls {
+            color: #854d0e;
+            background: #fef3c7;
+            border-color: #fde68a;
+        }
+
+        .protocol-unknown {
+            color: #475569;
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+        }
+
+        .transport-pill {
+            display: inline-flex;
+            align-items: center;
+            min-height: 22px;
+            padding: 0 7px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .transport-tcp {
+            color: #5b21b6;
+            background: #ede9fe;
+            border-color: #ddd6fe;
+        }
+
+        .transport-udp {
+            color: #9a3412;
+            background: #ffedd5;
+            border-color: #fed7aa;
+        }
+
+        .transport-unknown {
+            color: #475569;
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+        }
+
+        .stream-meta {
+            margin: 0;
+            color: #667085;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .stream-inline {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .stream-field {
+            min-width: 0;
+            padding: 8px 9px;
+            border: 1px solid #e7ecf4;
+            border-radius: 6px;
+            background: #fbfcff;
+        }
+
+        .stream-field span {
+            display: block;
+            color: #667085;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stream-field strong {
+            display: block;
+            margin-top: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 12px;
+        }
+
+        .subscriber-toggle {
+            align-self: start;
+            min-height: 34px;
+            padding: 0 11px;
+            border: 0;
+            border-radius: 6px;
+            color: #14532d;
+            background: #dcfce7;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .subscriber-toggle:hover {
+            background: #bbf7d0;
+        }
+
+        .stream-actions,
+        .subscriber-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stream-side {
+            display: grid;
+            gap: 8px;
+            justify-items: end;
+            align-self: start;
+        }
+
+        .subscriber-list {
+            display: grid;
+            gap: 10px;
+            padding: 12px;
+            border-top: 1px solid #e7ecf4;
+            background: #f8fafc;
+        }
+
+        .subscriber-card {
+            display: grid;
+            grid-template-columns: minmax(130px, 0.2fr) minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #dfe6f1;
+            border-radius: 8px;
+            background: #fbfcff;
+        }
+
+        .subscriber-client strong {
+            display: block;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13px;
+        }
+
+        .subscriber-client span {
+            display: block;
+            margin-top: 5px;
+            color: #667085;
+            font-size: 12px;
+        }
+
+        .subscriber-client .subscriber-protocol-pill {
+            display: inline-flex;
+            width: fit-content;
+            min-height: 22px;
+            margin-top: 6px;
+            margin-right: 5px;
+        }
+
+        .subscriber-inline {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .subscriber-field {
+            min-width: 0;
+            padding: 7px 8px;
+            border: 1px solid #e7ecf4;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .subscriber-field span {
+            display: block;
+            color: #667085;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .subscriber-field strong {
+            display: block;
+            margin-top: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #18212f;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .rtcp-chart {
+            grid-column: 1 / -1;
+            min-width: 0;
+            padding: 8px;
+            border: 1px solid #e7ecf4;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .rtcp-chart-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .rtcp-chart-head strong {
+            color: #18212f;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .rtcp-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: #667085;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .rtcp-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .rtcp-legend i {
+            display: inline-block;
+            width: 10px;
+            height: 3px;
+            border-radius: 999px;
+        }
+
+        .rtcp-chart svg {
+            display: block;
+            width: 100%;
+            height: 72px;
+        }
+
+        .jobs {
+            display: grid;
+            gap: 10px;
+        }
+
+        .job-card {
+            display: grid;
+            grid-template-columns: minmax(150px, 0.22fr) minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #dfe6f1;
+            border-radius: 8px;
+            background: #fbfcff;
+        }
+
+        .job-title strong {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13px;
+        }
+
+        .job-title span {
+            display: block;
+            margin-top: 5px;
+            color: #667085;
+            font-size: 12px;
+        }
+
+        .job-inline {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .vod-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .segmented {
+            display: inline-flex;
+            overflow: hidden;
+            border: 1px solid #d7dfeb;
+            border-radius: 6px;
+            background: #f8fafc;
+        }
+
+        .segmented button {
+            min-height: 28px;
+            padding: 0 10px;
+            border: 0;
+            border-right: 1px solid #d7dfeb;
+            color: #475569;
+            background: transparent;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .segmented button:last-child {
+            border-right: 0;
+        }
+
+        .segmented button.active {
+            color: #fff;
+            background: #2563eb;
+        }
+
+        .vod-asset-card {
+            grid-template-columns: minmax(170px, 0.24fr) minmax(0, 1fr) auto;
+        }
+
+        .vod-asset-card .job-inline {
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+        }
+
+        .job-status {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .job-status.running {
+            color: #075985;
+            background: #e0f2fe;
+        }
+
+        .job-status.succeeded {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .job-status.failed {
+            color: #b42318;
+            background: #fee2e2;
+        }
+
+        .job-status.ready {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .job-status.source_only {
+            color: #475569;
+            background: #f1f5f9;
+        }
+
+        .job-status.partial_ready {
+            color: #854d0e;
+            background: #fef3c7;
+        }
+
+        .job-status.packaging {
+            color: #075985;
+            background: #e0f2fe;
+        }
+
+        .job-status.cancelled {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .empty {
+            padding: 42px 16px;
+            color: #667085;
+            text-align: center;
+        }
+
+        .loading {
+            padding: 42px 16px;
+            color: #667085;
+            text-align: center;
+        }
+
+        @media (max-width: 1040px) {
+            .overview-row > .panel,
+            .overview-row > .summary-grid {
+                height: auto;
+            }
+
+            .overview-row {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .stream-main {
+                grid-template-columns: 1fr;
+            }
+
+            .stream-inline {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .subscriber-card {
+                grid-template-columns: 1fr;
+            }
+
+            .subscriber-inline {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .app-shell {
+                padding: 12px;
+            }
+
+            .topbar {
+                grid-template-columns: 1fr;
+                display: grid;
+            }
+
+            .actions {
+                justify-content: stretch;
+            }
+
+            .refresh-btn {
+                width: 100%;
+            }
+
+            .overview-row,
+            .summary-grid,
+            .stream-inline,
+            .subscriber-inline,
+            .job-card,
+            .job-inline,
+            .vod-asset-card,
+            .vod-asset-card .job-inline {
+                grid-template-columns: 1fr;
+            }
+
+            .system-compact .kv {
+                grid-template-columns: 1fr;
+            }
+
+            .kv-row {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+
+            .subscriber-toggle {
+                width: 100%;
+                text-align: center;
+            }
+
+            .stream-side,
+            .stream-actions,
+            .subscriber-actions {
+                width: 100%;
+                justify-items: stretch;
+                justify-content: stretch;
+            }
+
+            .danger-btn {
+                width: 100%;
+            }
+
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        const { useCallback, useEffect, useMemo, useState } = React;
+        const e = React.createElement;
+
+        function isSuccess(result) {
+            return result && (result.code === 200 || result.code === 0) && result.data;
+        }
+
+        function unwrapApiResult(result, label) {
+            if (!isSuccess(result)) {
+                const message = result && result.message ? result.message : "接口返回异常";
+                throw new Error(label + ": " + message);
+            }
+            return result.data;
+        }
+
+        async function fetchJson(url, label) {
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) {
+                throw new Error(label + ": HTTP " + response.status);
+            }
+            return unwrapApiResult(await response.json(), label);
+        }
+
+        async function postJson(url, body, label) {
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body || {})
+            });
+            if (!response.ok) {
+                throw new Error(label + ": HTTP " + response.status);
+            }
+            return unwrapApiResult(await response.json(), label);
+        }
+
+        function formatBytes(bytes) {
+            const value = Number(bytes || 0);
+            if (!value) return "0 B";
+            const units = ["B", "KB", "MB", "GB", "TB"];
+            const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+            return (value / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 2) + " " + units[index];
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return "-";
+            return new Date(Number(timestamp)).toLocaleString("zh-CN", { hour12: false });
+        }
+
+        function formatDuration(startAt) {
+            if (!startAt) return "-";
+            const seconds = Math.max(0, Math.floor((Date.now() - Number(startAt)) / 1000));
+            return formatSeconds(seconds);
+        }
+
+        function formatDurationMs(durationMs) {
+            if (!durationMs) return "-";
+            return formatSeconds(Math.max(0, Math.floor(Number(durationMs) / 1000)));
+        }
+
+        function formatSeconds(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            if (days) return days + "天 " + hours + "小时";
+            if (hours) return hours + "小时 " + minutes + "分钟";
+            if (minutes) return minutes + "分钟 " + secs + "秒";
+            return secs + "秒";
+        }
+
+        function valueOrDash(value, suffix) {
+            if (value === null || value === undefined || value === "") return "-";
+            return String(value) + (suffix || "");
+        }
+
+        function protocolClass(protocol, extraClass) {
+            const normalized = String(protocol || "unknown").trim().toLowerCase();
+            let kind = "unknown";
+            if (normalized.includes("rtmp")) kind = "rtmp";
+            else if (normalized.includes("rtsp")) kind = "rtsp";
+            else if (normalized.includes("hls")) kind = "hls";
+            else if (normalized.includes("http")) kind = "http";
+            return ["protocol-pill", extraClass, "protocol-" + kind].filter(Boolean).join(" ");
+        }
+
+        function transportClass(transport, extraClass) {
+            const normalized = String(transport || "unknown").trim().toLowerCase();
+            let kind = "unknown";
+            if (normalized.includes("tcp")) kind = "tcp";
+            else if (normalized.includes("udp")) kind = "udp";
+            return ["transport-pill", extraClass, "transport-" + kind].filter(Boolean).join(" ");
+        }
+
+        function jobKindText(kind) {
+            if (kind === "record") return "录制";
+            if (kind === "screenshot") return "截图";
+            return kind || "媒体";
+        }
+
+        function jobStatusText(status) {
+            if (status === "running") return "运行中";
+            if (status === "succeeded") return "已完成";
+            if (status === "failed") return "失败";
+            if (status === "cancelled") return "已取消";
+            return status || "-";
+        }
+
+        function vodPackageStatusText(status) {
+            if (status === "ready") return "已就绪";
+            if (status === "packaging") return "打包中";
+            if (status === "partial_ready") return "部分就绪";
+            if (status === "source_only") return "仅源文件";
+            if (status === "failed") return "失败";
+            return status || "-";
+        }
+
+        function vodModeText(mode) {
+            if (mode === "static") return "静态";
+            if (mode === "dynamic") return "动态";
+            if (mode === "disabled") return "未生成";
+            return mode || "-";
+        }
+
+        function fullStreamId(stream) {
+            const appId = stream.app_id || "";
+            const streamId = stream.stream_id || "";
+            return appId && streamId ? appId + "/" + streamId : streamId;
+        }
+
+        function playbackPageUrl(stream) {
+            const params = new URLSearchParams();
+            params.set("app", stream.app_id || "");
+            params.set("stream", stream.stream_id || "");
+            params.set("id", fullStreamId(stream));
+            params.set("kind", stream.stream_kind || "live");
+            params.set("protocol", stream.source_protocol || "rtmp");
+            if (stream.source_path) params.set("source_path", stream.source_path);
+            if (stream.source_url) params.set("source_url", stream.source_url);
+            return "/player.html?" + params.toString();
+        }
+
+        function mediaActionKey(kind, streamId) {
+            return kind + ":" + streamId;
+        }
+
+        function canCaptureStream(stream) {
+            return stream && !!fullStreamId(stream);
+        }
+
+        function subscriberFields(stream, subscriber) {
+            const fields = [];
+            const has = (value) => value !== null && value !== undefined && value !== "";
+            if (has(subscriber.ip)) fields.push({ label: "IP", value: subscriber.ip });
+            if (has(subscriber.port)) fields.push({ label: "端口", value: valueOrDash(subscriber.port) });
+            if (has(subscriber.app)) fields.push({ label: "应用", value: subscriber.app });
+            if (Number(subscriber.message_stream_id || 0) > 0) {
+                fields.push({ label: "NetStream", value: valueOrDash(subscriber.message_stream_id) });
+            }
+            const requestedVideo = subscriber.requested_video_codec;
+            const requestedAudio = subscriber.requested_audio_codec;
+            const videoCodec = subscriber.video_codec || stream.video_codec || stream.source_video_codec;
+            const audioCodec = subscriber.audio_codec || stream.audio_codec || stream.source_audio_codec;
+            if (has(videoCodec)) {
+                fields.push({
+                    label: requestedVideo ? "视频(请求)" : "视频",
+                    value: videoCodec,
+                    title: requestedVideo ? "请求 " + requestedVideo + "，当前 " + videoCodec : videoCodec
+                });
+            }
+            if (has(audioCodec)) {
+                fields.push({
+                    label: requestedAudio ? "音频(请求)" : "音频",
+                    value: audioCodec,
+                    title: requestedAudio ? "请求 " + requestedAudio + "，当前 " + audioCodec : audioCodec
+                });
+            }
+            fields.push({ label: "拉流流量", value: formatBytes(subscriber.bytes_out) });
+            if (has(subscriber.created_at)) fields.push({ label: "连接时长", value: formatDuration(subscriber.created_at) });
+
+            const rtcpSupported = subscriber.rtcp_fraction_lost != null
+                || subscriber.rtcp_jitter != null
+                || subscriber.rtcp_rtt_ms != null
+                || (subscriber.rtcp_samples || []).length > 0;
+            if (rtcpSupported) {
+                fields.push({ label: "RTCP 丢包", value: subscriber.rtcp_fraction_lost == null ? "-" : subscriber.rtcp_fraction_lost + "/256" });
+                fields.push({ label: "RTCP 抖动", value: valueOrDash(subscriber.rtcp_jitter) });
+                fields.push({ label: "RTCP RTT", value: subscriber.rtcp_rtt_ms == null ? "-" : subscriber.rtcp_rtt_ms + " ms" });
+                fields.push({ label: "RTCP 样本", value: valueOrDash((subscriber.rtcp_samples || []).length) });
+                if (subscriber.rtcp_updated_at) fields.push({ label: "RTCP 更新", value: formatDuration(subscriber.rtcp_updated_at) });
+            }
+            return fields;
+        }
+
+        function Metric({ label, value, sub }) {
+            return e("section", { className: "panel metric" },
+                e("p", { className: "metric-label" }, label),
+                e("p", { className: "metric-value" }, value),
+                sub ? e("div", { className: "metric-sub" }, sub) : null
+            );
+        }
+
+        function KeyValue({ label, value }) {
+            return e("div", { className: "kv-row" },
+                e("div", { className: "kv-label" }, label),
+                e("div", { className: "kv-value" }, value)
+            );
+        }
+
+        function SystemPanel({ system }) {
+            const totalMemory = Number(system.total_memory || 0);
+            const usedMemory = Number(system.used_memory || 0);
+            const memoryPercent = totalMemory ? Math.min(100, (usedMemory / totalMemory) * 100) : 0;
+
+            return e("section", { className: "panel system-compact" },
+                e("div", { className: "panel-header" },
+                    e("h2", null, "当前系统信息"),
+                    e("span", { className: "badge" }, memoryPercent.toFixed(1) + "% 内存")
+                ),
+                e("div", { className: "section-body" },
+                    e("div", { className: "kv" },
+                        e(KeyValue, { label: "操作系统", value: valueOrDash(system.os) }),
+                        e(KeyValue, { label: "内核版本", value: valueOrDash(system.kernel) }),
+                        e(KeyValue, { label: "CPU 核心", value: valueOrDash(system.cpus, " 核") }),
+                        e(KeyValue, { label: "总内存", value: formatBytes(totalMemory) }),
+                        e(KeyValue, { label: "已用内存", value: formatBytes(usedMemory) })
+                    ),
+                    e("div", { className: "memory-bar", title: "内存使用率" },
+                        e("div", { className: "memory-fill", style: { width: memoryPercent + "%" } })
+                    )
+                )
+            );
+        }
+
+        function StreamField({ label, value, title }) {
+            return e("div", { className: "stream-field", title: title || String(value || "") },
+                e("span", null, label),
+                e("strong", null, value)
+            );
+        }
+
+        function SubscriberField({ label, value, title }) {
+            return e("div", { className: "subscriber-field", title: title || String(value || "") },
+                e("span", null, label),
+                e("strong", null, value)
+            );
+        }
+
+        function sparklinePoints(values, width, height, maxValue) {
+            if (!values.length) return "";
+            const max = Math.max(maxValue || 0, ...values, 1);
+            const step = values.length > 1 ? width / (values.length - 1) : width;
+            return values.map((value, index) => {
+                const x = index * step;
+                const y = height - (Math.max(0, value) / max) * (height - 8) - 4;
+                return x.toFixed(1) + "," + y.toFixed(1);
+            }).join(" ");
+        }
+
+        function RtcpTrend({ samples }) {
+            const data = (samples || []).slice(-30);
+            if (data.length < 2) return null;
+            const width = 320;
+            const height = 72;
+            const rttValues = data.map((item) => Number(item.rtt_ms || 0));
+            const jitterValues = data.map((item) => Number(item.jitter || 0));
+            const lossValues = data.map((item) => Number(item.fraction_lost || 0));
+            const maxDynamic = Math.max(...rttValues, ...jitterValues, 1);
+            const rttPoints = sparklinePoints(rttValues, width, height, maxDynamic);
+            const jitterPoints = sparklinePoints(jitterValues, width, height, maxDynamic);
+            const lossPoints = sparklinePoints(lossValues, width, height, 256);
+            return e("div", { className: "rtcp-chart", title: "最近 " + data.length + " 个 RTCP Receiver Report 采样" },
+                e("div", { className: "rtcp-chart-head" },
+                    e("strong", null, "RTCP 趋势"),
+                    e("div", { className: "rtcp-legend" },
+                        e("span", null, e("i", { style: { background: "#2563eb" } }), "RTT"),
+                        e("span", null, e("i", { style: { background: "#059669" } }), "jitter"),
+                        e("span", null, e("i", { style: { background: "#dc2626" } }), "loss")
+                    )
+                ),
+                e("svg", { viewBox: "0 0 " + width + " " + height, preserveAspectRatio: "none", role: "img", "aria-label": "RTCP 趋势图" },
+                    e("line", { x1: 0, y1: height - 4, x2: width, y2: height - 4, stroke: "#e7ecf4", strokeWidth: 1 }),
+                    e("polyline", { points: rttPoints, fill: "none", stroke: "#2563eb", strokeWidth: 2, vectorEffect: "non-scaling-stroke" }),
+                    e("polyline", { points: jitterPoints, fill: "none", stroke: "#059669", strokeWidth: 2, vectorEffect: "non-scaling-stroke" }),
+                    e("polyline", { points: lossPoints, fill: "none", stroke: "#dc2626", strokeWidth: 2, vectorEffect: "non-scaling-stroke" })
+                )
+            );
+        }
+
+        function SubscriberList({ stream, onKick, kickingKey, onMediaAction, mediaActioning }) {
+            const subscribers = stream.subscribers || [];
+            const streamId = fullStreamId(stream);
+            const canMedia = canCaptureStream(stream);
+            return e("div", { className: "subscriber-list" },
+                subscribers.length
+                    ? subscribers.map((subscriber) => {
+                        const fields = subscriberFields(stream, subscriber);
+                        return e("article", { className: "subscriber-card", key: subscriber.id },
+                                e("div", { className: "subscriber-client" },
+                                    e("strong", null, subscriber.client_addr || subscriber.ip || "未知客户端"),
+                                    e("span", { className: protocolClass(subscriber.protocol, "subscriber-protocol-pill") }, subscriber.protocol || "未知协议"),
+                                    subscriber.transport
+                                        ? e("span", { className: transportClass(subscriber.transport, "subscriber-protocol-pill") }, subscriber.transport)
+                                        : null
+                                ),
+                                e("div", { className: "subscriber-inline" },
+                                    fields.map((field) => e(SubscriberField, {
+                                        key: field.label,
+                                        label: field.label,
+                                        value: field.value,
+                                        title: field.title
+                                    })),
+                                    e(RtcpTrend, { samples: subscriber.rtcp_samples })
+                                ),
+                                e("div", { className: "subscriber-actions" },
+                                    canMedia
+                                        ? e("button", {
+                                            className: "media-btn",
+                                            disabled: mediaActioning === mediaActionKey("screenshot", streamId),
+                                            onClick: () => onMediaAction("screenshot", streamId)
+                                        }, mediaActioning === mediaActionKey("screenshot", streamId) ? "截图中..." : "截图")
+                                        : null,
+                                    canMedia
+                                        ? e("button", {
+                                            className: "media-btn record-btn",
+                                            disabled: mediaActioning === mediaActionKey("record", streamId),
+                                            onClick: () => onMediaAction("record", streamId)
+                                        }, mediaActioning === mediaActionKey("record", streamId) ? "录制中..." : "录制")
+                                        : null,
+                                    e("button", {
+                                        className: "danger-btn",
+                                        disabled: !subscriber.id || kickingKey === "subscriber:" + subscriber.id,
+                                        onClick: () => onKick(
+                                            { subscriber_ids: [subscriber.id] },
+                                            "确认踢掉拉流者 " + (subscriber.client_addr || subscriber.ip || subscriber.id) + " 吗？",
+                                            "subscriber:" + subscriber.id
+                                        )
+                                    }, kickingKey === "subscriber:" + subscriber.id ? "处理中..." : "踢拉流")
+                                )
+                            );
+                    })
+                    : e("div", { className: "empty" }, "当前流暂无订阅拉流者")
+            );
+        }
+
+        function MediaJobsPanel({ jobs, loading, onCancel, cancellingJob }) {
+            return e("section", { className: "panel" },
+                e("div", { className: "panel-header" },
+                    e("h2", null, "媒体任务"),
+                    e("span", { className: "badge" }, jobs.filter((job) => job.status === "running").length + " 个运行中")
+                ),
+                e("div", { className: "section-body" },
+                    loading && !jobs.length
+                        ? e("div", { className: "loading" }, "正在加载媒体任务...")
+                        : jobs.length
+                            ? e("div", { className: "jobs" }, jobs.map((job) =>
+                                e("article", { className: "job-card", key: job.id },
+                                    e("div", { className: "job-title" },
+                                        e("strong", { title: job.id }, job.id),
+                                        e("span", null, jobKindText(job.kind), " · ", job.stream_id || "-")
+                                    ),
+                                    e("div", { className: "job-inline" },
+                                        e(StreamField, { label: "状态", value: jobStatusText(job.status) }),
+                                        e(StreamField, { label: "PID", value: valueOrDash(job.pid) }),
+                                        e(StreamField, { label: "运行时长", value: formatDuration(job.started_at) }),
+                                        e(StreamField, { label: "开始时间", value: formatTime(job.started_at) }),
+                                        e(StreamField, { label: "结束时间", value: formatTime(job.finished_at) }),
+                                        e(StreamField, { label: "输出", value: job.path || "-", title: job.path || "-" }),
+                                        e(StreamField, { label: "错误", value: job.error || "-", title: job.error || "-" })
+                                    ),
+                                    e("div", { className: "stream-actions" },
+                                        e("span", { className: "job-status " + (job.status || "") }, jobStatusText(job.status)),
+                                        job.status === "running"
+                                            ? e("button", {
+                                                className: "danger-btn",
+                                                disabled: cancellingJob === job.id,
+                                                onClick: () => onCancel(job.id)
+                                            }, cancellingJob === job.id ? "取消中..." : "取消")
+                                            : job.url
+                                                ? e("button", {
+                                                    className: "play-btn",
+                                                    onClick: () => { window.location.href = job.url; }
+                                                }, "打开")
+                                                : null
+                                    )
+                                )
+                            ))
+                            : e("div", { className: "empty" }, "暂无媒体任务")
+                )
+            );
+        }
+
+        function VodAssetsPanel({ data, protocol, loading, retryingAsset, onRetry, onProtocolChange }) {
+            const assets = data && Array.isArray(data.list) ? data.list : [];
+            const pending = data ? Number(data.pending_package_count || 0) : 0;
+            return e("section", { className: "panel" },
+                e("div", { className: "panel-header" },
+                    e("h2", null, "VOD 资产"),
+                    e("div", { className: "vod-toolbar" },
+                        e("div", { className: "segmented", role: "tablist", "aria-label": "VOD 协议配置" },
+                            ["rtmp", "rtsp"].map((item) =>
+                                e("button", {
+                                    key: item,
+                                    className: protocol === item ? "active" : "",
+                                    onClick: () => onProtocolChange(item)
+                                }, item.toUpperCase())
+                            )
+                        ),
+                        e("span", { className: "badge" }, pending + " 个待打包")
+                    )
+                ),
+                e("div", { className: "section-body" },
+                    loading && !assets.length
+                        ? e("div", { className: "loading" }, "正在加载 VOD 资产...")
+                        : assets.length
+                            ? e("div", { className: "jobs" }, assets.map((asset) => {
+                                const video = [
+                                    asset.video_codec || "-",
+                                    asset.width && asset.height ? asset.width + "x" + asset.height : null,
+                                    asset.fps ? asset.fps + "fps" : null
+                                ].filter(Boolean).join(" ");
+                                const canRetry = asset.packaging_status === "failed";
+                                return e("article", { className: "job-card vod-asset-card", key: asset.asset_id },
+                                    e("div", { className: "job-title" },
+                                        e("strong", { title: asset.stream_id }, asset.stream_id),
+                                        e("span", { title: asset.relative_path }, asset.relative_path || asset.source_path || "-")
+                                    ),
+                                    e("div", { className: "job-inline" },
+                                        e(StreamField, { label: "状态", value: vodPackageStatusText(asset.packaging_status) }),
+                                        e(StreamField, { label: "大小", value: formatBytes(asset.size_bytes) }),
+                                        e(StreamField, { label: "时长", value: formatDurationMs(asset.duration_ms) }),
+                                        e(StreamField, { label: "视频", value: video, title: video }),
+                                        e(StreamField, { label: "音频", value: valueOrDash(asset.audio_codec) }),
+                                        e(StreamField, { label: "HLS", value: vodModeText(asset.playback && asset.playback.hls_mode) }),
+                                        e(StreamField, { label: "FLV", value: vodModeText(asset.playback && asset.playback.flv_mode) }),
+                                        e(StreamField, { label: "TS", value: vodModeText(asset.playback && asset.playback.ts_mode) }),
+                                        e(StreamField, {
+                                            label: "错误",
+                                            value: asset.package_task && asset.package_task.last_error ? asset.package_task.last_error : "-",
+                                            title: asset.package_task && asset.package_task.last_error ? asset.package_task.last_error : "-"
+                                        })
+                                    ),
+                                    e("div", { className: "stream-actions" },
+                                        e("span", { className: "job-status " + (asset.packaging_status || "") }, vodPackageStatusText(asset.packaging_status)),
+                                        asset.playback && asset.playback.hls_mode === "static"
+                                            ? e("button", {
+                                                className: "play-btn",
+                                                onClick: () => { window.location.href = asset.playback.hls_url; }
+                                            }, "HLS")
+                                            : null,
+                                        asset.playback && asset.playback.flv_mode === "static"
+                                            ? e("button", {
+                                                className: "play-btn",
+                                                onClick: () => { window.location.href = asset.playback.flv_url; }
+                                            }, "FLV")
+                                            : null,
+                                        asset.playback && asset.playback.ts_mode === "static"
+                                            ? e("button", {
+                                                className: "play-btn",
+                                                onClick: () => { window.location.href = asset.playback.ts_url; }
+                                            }, "TS")
+                                            : null,
+                                        canRetry
+                                            ? e("button", {
+                                                className: "danger-btn",
+                                                disabled: retryingAsset === asset.asset_id,
+                                                onClick: () => onRetry(asset.asset_id)
+                                            }, retryingAsset === asset.asset_id ? "重试中..." : "重试打包")
+                                            : null
+                                    )
+                                );
+                            }))
+                            : e("div", { className: "empty" }, "暂无 VOD 资产")
+                )
+            );
+        }
+
+        function transcodeStatusText(status) {
+            const normalized = String(status || "").toLowerCase();
+            if (normalized === "starting") return "启动中";
+            if (normalized === "running") return "运行中";
+            if (normalized === "idle") return "空闲";
+            if (normalized === "stopping") return "停止中";
+            if (normalized === "failed") return "失败";
+            return status || "未知";
+        }
+
+        function transcodeSummary(stream) {
+            const transcodes = stream.transcodes || [];
+            if (!transcodes.length) {
+                return { value: "-", title: "" };
+            }
+            const parts = transcodes.map((item) => {
+                const codecs = [
+                    item.video_codec ? "视频 " + item.video_codec : null,
+                    item.audio_codec ? "音频 " + item.audio_codec : null
+                ].filter(Boolean).join(" / ") || "copy";
+                const shape = [
+                    item.profile || null,
+                    item.width && item.height ? item.width + "x" + item.height : null,
+                    item.fps ? item.fps + "fps" : null
+                ].filter(Boolean).join(" ");
+                return transcodeStatusText(item.status) + " " + codecs + (shape ? " " + shape : "") + " 引用 " + valueOrDash(item.ref_count);
+            });
+            const details = transcodes.map((item) => {
+                return [
+                    item.key || item.output_stream_id || "-",
+                    "状态 " + transcodeStatusText(item.status),
+                    "引用 " + valueOrDash(item.ref_count),
+                    item.profile ? "模板 " + item.profile : null,
+                    item.width && item.height ? "分辨率 " + item.width + "x" + item.height : null,
+                    item.fps ? "帧率 " + item.fps : null,
+                    item.gop ? "GOP " + item.gop : null,
+                    item.video_bitrate ? "视频码率 " + item.video_bitrate : null,
+                    item.audio_bitrate ? "音频码率 " + item.audio_bitrate : null,
+                    item.preset ? "Preset " + item.preset : null,
+                    "Descriptor " + (item.descriptor_ready ? "就绪" : "等待"),
+                    "输出 " + formatBytes(item.bytes_out) + " / " + valueOrDash(item.frames_out) + " 帧",
+                    item.last_error ? "错误 " + item.last_error : null
+                ].filter(Boolean).join(" · ");
+            }).join("\n");
+            return { value: parts.join("；"), title: details };
+        }
+
+        function StreamCard({ stream, onKick, kickingKey, expanded, onToggle, onMediaAction, mediaActioning }) {
+            const streamKind = stream.stream_kind === "vod" ? "点播" : stream.stream_kind === "custom" ? "自定义" : "直播";
+            const isVod = stream.stream_kind === "vod";
+            const video = stream.video_codec
+                ? stream.video_codec + " " + valueOrDash(stream.width) + "x" + valueOrDash(stream.height) + " " + valueOrDash(stream.fps, "fps")
+                : "-";
+            const sourceCodecs = [
+                stream.source_video_codec ? "视频 " + stream.source_video_codec : null,
+                stream.source_audio_codec ? "音频 " + stream.source_audio_codec : null
+            ].filter(Boolean).join(" / ") || "-";
+            const streamId = fullStreamId(stream);
+            const publisherKey = "publisher:" + streamId;
+            const protocol = stream.source_protocol || "未知";
+            const transport = stream.source_transport || "未知通道";
+            const meta = "来源 " + (stream.publisher || "-") + " · 通道 " + transport;
+            const transcode = transcodeSummary(stream);
+            const canMedia = canCaptureStream(stream);
+
+            return e("article", { className: "stream-card" },
+                e("div", { className: "stream-main" },
+                    e("div", null,
+                        e("p", { className: "stream-id" },
+                            e("span", { className: protocolClass(protocol) }, protocol),
+                            e("span", { className: transportClass(stream.source_transport) }, transport),
+                            e("span", null, stream.app_id ? stream.app_id + "/" + (stream.stream_id || "-") : stream.stream_id || "-")
+                        ),
+                        e("p", { className: "stream-meta", title: meta }, meta)
+                    ),
+                    e("div", { className: "stream-inline" },
+                        e(StreamField, { label: "源编码", value: sourceCodecs, title: sourceCodecs }),
+                        e(StreamField, { label: "视频", value: video, title: video }),
+                        e(StreamField, { label: "音频", value: valueOrDash(stream.audio_codec) }),
+                        e(StreamField, { label: "视频码率", value: valueOrDash(stream.video_bitrate, " kbps") }),
+                        e(StreamField, { label: "音频码率", value: valueOrDash(stream.audio_bitrate, " kbps") }),
+                        e(StreamField, { label: "转码", value: transcode.value, title: transcode.title }),
+                        e(StreamField, { label: "推流流量", value: formatBytes(stream.publisher_bytes) }),
+                        e(StreamField, { label: "拉流流量", value: formatBytes(stream.subscriber_bytes) }),
+                        isVod
+                            ? e(StreamField, { label: "时长", value: formatDurationMs(stream.duration_ms) })
+                            : e(StreamField, { label: "在线时长", value: formatDuration(stream.created_at) }),
+                        isVod
+                            ? e(StreamField, { label: "源路径", value: stream.source_path || stream.source_url || "-", title: stream.source_path || stream.source_url || "-" })
+                            : null
+                    ),
+                    e("div", { className: "stream-side" },
+                        e("button", {
+                            className: "subscriber-toggle",
+                            onClick: onToggle,
+                            "aria-expanded": expanded
+                        }, valueOrDash(stream.online || 0), " 个订阅拉流者", expanded ? " ▲" : " ▼"),
+                        e("div", { className: "stream-actions" },
+                            e("button", {
+                                className: "play-btn",
+                                onClick: () => { window.location.href = playbackPageUrl(stream); }
+                            }, "播放"),
+                            canMedia
+                                ? e("button", {
+                                    className: "media-btn",
+                                    disabled: mediaActioning === mediaActionKey("screenshot", streamId),
+                                    onClick: () => onMediaAction("screenshot", streamId)
+                                }, mediaActioning === mediaActionKey("screenshot", streamId) ? "截图中..." : "截图")
+                                : null,
+                            canMedia
+                                ? e("button", {
+                                    className: "media-btn record-btn",
+                                    disabled: mediaActioning === mediaActionKey("record", streamId),
+                                    onClick: () => onMediaAction("record", streamId)
+                                }, mediaActioning === mediaActionKey("record", streamId) ? "录制中..." : "录制")
+                                : null,
+                            e("button", {
+                                className: "danger-btn",
+                                disabled: !streamId || kickingKey === publisherKey,
+                                onClick: () => onKick({ stream_ids: [streamId], target: "publisher" }, "确认踢掉推流端 " + streamId + " 吗？", publisherKey)
+                            }, kickingKey === publisherKey ? "处理中..." : "踢推流")
+                        )
+                    )
+                ),
+                expanded ? e(SubscriberList, { stream, onKick, kickingKey, onMediaAction, mediaActioning }) : null
+            );
+        }
+
+        function StreamsPanel({ title, badge, emptyText, loadingText, streams, loading, onKick, kickingKey, expandedStreams, onToggleStream, onMediaAction, mediaActioning }) {
+            return e("section", { className: "panel" },
+                e("div", { className: "panel-header" },
+                    e("h2", null, title),
+                    e("span", { className: "badge" }, badge || (streams.length + " 路"))
+                ),
+                e("div", { className: "section-body" },
+                    loading && !streams.length
+                        ? e("div", { className: "loading" }, loadingText || "正在加载流信息...")
+                        : streams.length
+                            ? e("div", { className: "streams" }, streams.map((stream) => {
+                                const streamId = fullStreamId(stream);
+                                return e(StreamCard, {
+                                    key: streamId,
+                                    stream,
+                                    onKick,
+                                    kickingKey,
+                                    expanded: expandedStreams[streamId] || false,
+                                    onToggle: () => onToggleStream(streamId),
+                                    onMediaAction,
+                                    mediaActioning
+                                });
+                            }))
+                            : e("div", { className: "empty" }, emptyText || "暂无流")
+                )
+            );
+        }
+
+        function App() {
+            const [system, setSystem] = useState({});
+            const [streams, setStreams] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState("");
+            const [lastUpdate, setLastUpdate] = useState("-");
+            const [kickingKey, setKickingKey] = useState("");
+            const [cancellingJob, setCancellingJob] = useState("");
+            const [expandedStreams, setExpandedStreams] = useState({});
+            const [mediaJobs, setMediaJobs] = useState([]);
+            const [mediaActioning, setMediaActioning] = useState("");
+            const [vodProtocol, setVodProtocol] = useState("rtmp");
+            const [vodAssetData, setVodAssetData] = useState({ list: [], pending_package_count: 0, asset_count: 0 });
+            const [retryingVodAsset, setRetryingVodAsset] = useState("");
+
+            const totals = useMemo(() => {
+                const detailedSubscribers = streams.reduce((sum, stream) => sum + ((stream.subscribers || []).length), 0);
+                const subscribers = detailedSubscribers || streams.reduce((sum, stream) => sum + Number(stream.online || 0), 0);
+                const videoStreams = streams.filter((stream) => stream.video_codec || stream.source_video_codec).length;
+                const audioStreams = streams.filter((stream) => stream.audio_codec || stream.source_audio_codec).length;
+                const liveStreams = streams.filter((stream) => stream.stream_kind !== "vod");
+                const vodStreams = streams.filter((stream) => stream.stream_kind === "vod");
+                const publisherBytes = streams.reduce((sum, stream) => sum + Number(stream.publisher_bytes || 0), 0);
+                const subscriberBytes = streams.reduce((sum, stream) => sum + Number(stream.subscriber_bytes || 0), 0);
+                const runningJobs = mediaJobs.filter((job) => job.status === "running").length;
+                const vodAssets = Number(vodAssetData.asset_count || (vodAssetData.list || []).length || 0);
+                const pendingVodPackages = Number(vodAssetData.pending_package_count || 0);
+                return { subscribers, videoStreams, audioStreams, liveStreams, vodStreams, publisherBytes, subscriberBytes, runningJobs, vodAssets, pendingVodPackages };
+            }, [streams, mediaJobs, vodAssetData]);
+
+            const refresh = useCallback(async () => {
+                setLoading(true);
+                setError("");
+                try {
+                    const [systemData, liveData, vodData] = await Promise.all([
+                        fetchJson("/api/system/info", "系统信息"),
+                        fetchJson("/api/stream/live/list?page=1&page_size=100", "直播流信息"),
+                        fetchJson("/api/stream/vod/list?page=1&page_size=100", "点播流信息")
+                    ]);
+                    const jobData = await fetchJson("/api/media/jobs?page=1&page_size=100", "媒体任务")
+                        .catch((err) => {
+                            console.warn(err);
+                            return { list: [] };
+                        });
+                    const assetData = await fetchJson("/api/vod/assets?protocol=" + encodeURIComponent(vodProtocol) + "&page=1&page_size=100", "VOD 资产")
+                        .catch((err) => {
+                            console.warn(err);
+                            return { list: [], pending_package_count: 0, asset_count: 0 };
+                        });
+                    setSystem(systemData || {});
+                    setStreams([]
+                        .concat(Array.isArray(liveData.list) ? liveData.list : [])
+                        .concat(Array.isArray(vodData.list) ? vodData.list : []));
+                    setMediaJobs(Array.isArray(jobData.list) ? jobData.list : []);
+                    setVodAssetData(assetData || { list: [], pending_package_count: 0, asset_count: 0 });
+                    setLastUpdate(new Date().toLocaleString("zh-CN", { hour12: false }));
+                } catch (err) {
+                    setError(err.message || "数据加载失败");
+                } finally {
+                    setLoading(false);
+                }
+            }, [vodProtocol]);
+
+            const kick = useCallback(async (payload, confirmText, actionKey) => {
+                if (!window.confirm(confirmText)) return;
+                setKickingKey(actionKey || "kick");
+                setError("");
+                try {
+                    const result = await postJson("/api/stream/kick", payload, "踢流下线");
+                    const matched = Number(result.matched || 0);
+                    setError(matched > 0 ? "踢流命令已发送，匹配 " + matched + " 个连接" : (result.message || "未匹配到连接"));
+                    await refresh();
+                } catch (err) {
+                    setError(err.message || "踢流失败");
+                } finally {
+                    setKickingKey("");
+                }
+            }, [refresh]);
+
+            const cancelJob = useCallback(async (jobId) => {
+                if (!jobId || !window.confirm("确认取消媒体任务 " + jobId + " 吗？")) return;
+                setCancellingJob(jobId);
+                setError("");
+                try {
+                    await postJson("/api/media/jobs/cancel", { job_id: jobId }, "取消媒体任务");
+                    setError("媒体任务取消命令已发送");
+                    await refresh();
+                } catch (err) {
+                    setError(err.message || "取消媒体任务失败");
+                } finally {
+                    setCancellingJob("");
+                }
+            }, [refresh]);
+
+            const startMediaAction = useCallback(async (kind, streamId) => {
+                if (!streamId) return;
+                const key = mediaActionKey(kind, streamId);
+                const label = kind === "record" ? "录制" : "截图";
+                const slashIndex = streamId.indexOf("/");
+                const appId = slashIndex > 0 ? streamId.slice(0, slashIndex) : "";
+                const streamName = slashIndex >= 0 ? streamId.slice(slashIndex + 1) : streamId;
+                const body = kind === "record"
+                    ? {
+                        app_id: appId,
+                        stream_id: streamName,
+                        duration_secs: 60,
+                        name: (streamName || "record") + "-" + Date.now(),
+                        format: "flv"
+                    }
+                    : {
+                        app_id: appId,
+                        stream_id: streamName,
+                        name: (streamName || "shot") + "-" + Date.now(),
+                        format: "jpg"
+                    };
+                if (kind === "record" && !window.confirm("确认开始录制 " + streamId + " 吗？默认录制 60 秒。")) {
+                    return;
+                }
+                setMediaActioning(key);
+                setError("");
+                try {
+                    const result = await postJson(
+                        kind === "record" ? "/api/record/start" : "/api/screenshot/capture",
+                        body,
+                        label
+                    );
+                    setError(label + "任务已启动：" + (result.job_id || "-"));
+                    await refresh();
+                } catch (err) {
+                    setError((err && err.message) || (label + "失败"));
+                } finally {
+                    setMediaActioning("");
+                }
+            }, [refresh]);
+
+            const retryVodPackage = useCallback(async (assetId) => {
+                if (!assetId || !window.confirm("确认重新入队 VOD 打包任务 " + assetId + " 吗？")) return;
+                setRetryingVodAsset(assetId);
+                setError("");
+                try {
+                    await postJson("/api/vod/package/retry", { protocol: vodProtocol, asset_id: assetId }, "重试 VOD 打包");
+                    setError("VOD 打包任务已重新入队");
+                    await refresh();
+                } catch (err) {
+                    setError(err.message || "重试 VOD 打包失败");
+                } finally {
+                    setRetryingVodAsset("");
+                }
+            }, [refresh, vodProtocol]);
+
+            const toggleStream = useCallback((streamId) => {
+                if (!streamId) return;
+                setExpandedStreams((current) => Object.assign({}, current, { [streamId]: !current[streamId] }));
+            }, []);
+
+            useEffect(() => {
+                refresh();
+                const timer = window.setInterval(refresh, 5000);
+                return () => window.clearInterval(timer);
+            }, [refresh]);
+
+            return e("main", { className: "app-shell" },
+                e("div", { className: "console" },
+                    e("header", { className: "topbar" },
+                        e("div", { className: "brand" },
+                            e("h1", null, "OmniStream 控制台"),
+                            e("p", null, "当前系统、推流状态与订阅拉流者监控")
+                        ),
+                        e("div", { className: "actions" },
+                            e("span", { className: "last-update" }, "最后更新: ", lastUpdate),
+                            e("a", { className: "nav-btn", href: "/webhook-test.html" }, "Webhook 测试"),
+                            e("button", { className: "refresh-btn", onClick: refresh, disabled: loading }, loading ? "刷新中..." : "刷新数据")
+                        )
+                    ),
+                    e("div", { className: error ? "status-line error" : "status-line" }, error || "每 5 秒自动刷新一次"),
+                    e("section", { className: "overview-row" },
+                        e(SystemPanel, { system }),
+                        e("div", { className: "summary-grid" },
+                            e(Metric, { label: "直播流", value: totals.liveStreams.length, sub: "当前直播与自定义流" }),
+                            e(Metric, { label: "点播流", value: totals.vodStreams.length, sub: totals.subscribers + " 个订阅拉流者" }),
+                            e(Metric, { label: "媒体流量", value: "上行 " + formatBytes(totals.publisherBytes), sub: "下行 " + formatBytes(totals.subscriberBytes) }),
+                            e(Metric, { label: "VOD 资产", value: totals.vodAssets, sub: totals.pendingVodPackages + " 个待打包" })
+                        ),
+                    ),
+                    e(MediaJobsPanel, {
+                        jobs: mediaJobs,
+                        loading,
+                        onCancel: cancelJob,
+                        cancellingJob
+                    }),
+                    e(VodAssetsPanel, {
+                        data: vodAssetData,
+                        protocol: vodProtocol,
+                        loading,
+                        retryingAsset: retryingVodAsset,
+                        onRetry: retryVodPackage,
+                        onProtocolChange: setVodProtocol
+                    }),
+                    e(StreamsPanel, {
+                        title: "直播列表",
+                        badge: totals.liveStreams.length + " 路直播",
+                        emptyText: "暂无活跃直播",
+                        loadingText: "正在加载直播列表...",
+                        streams: totals.liveStreams,
+                        loading,
+                        onKick: kick,
+                        kickingKey,
+                        expandedStreams,
+                        onToggleStream: toggleStream,
+                        onMediaAction: startMediaAction,
+                        mediaActioning
+                    }),
+                    e(StreamsPanel, {
+                        title: "点播列表",
+                        badge: totals.vodStreams.length + " 路点播",
+                        emptyText: "暂无点播流",
+                        loadingText: "正在加载点播列表...",
+                        streams: totals.vodStreams,
+                        loading,
+                        onKick: kick,
+                        kickingKey,
+                        expandedStreams,
+                        onToggleStream: toggleStream,
+                        onMediaAction: startMediaAction,
+                        mediaActioning
+                    })
+                )
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById("root")).render(e(App));
+    </script>
+</body>
+</html>
